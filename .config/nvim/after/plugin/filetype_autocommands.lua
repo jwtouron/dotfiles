@@ -54,6 +54,11 @@ local autocmds = {
     command = "setlocal tabstop=4"
   },
 
+  {
+    filetype = "vim",
+    command = "setlocal tabstop=2"
+  },
+
 }
 
 for _, autocmd in ipairs(autocmds) do

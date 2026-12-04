@@ -39,22 +39,24 @@ vim.keymap.set({ "n", "x", "o" }, "<c-j>", "<Plug>(IndentWiseNextEqualIndent)")
 vim.keymap.set({ "n", "x", "o" }, "<c-k>", "<Plug>(IndentWisePreviousEqualIndent)")
 vim.keymap.set({ "n", "x", "o" }, "<c-l>", "<Plug>(IndentWiseNextGreaterIndent)")
 
-if not vim.g.trailing_whitespace_disabled then
-  vim.api.nvim_create_autocmd("ColorScheme", {
-    callback = function()
-      vim.api.nvim_set_hl(0, "TrailingWhitespace", {
-        sp = "#FA8072",
-        undercurl = true,
-        nocombine = true,
-      })
-    end,
-  })
+vim.api.nvim_create_autocmd("ColorScheme", {
+  callback = function()
+    vim.api.nvim_set_hl(0, "TrailingWhitespace", {
+      sp = "#FA8072",
+      undercurl = true,
+      nocombine = true,
+    })
+  end,
+})
 
-  vim.api.nvim_create_autocmd({ "BufWinEnter", "InsertLeave" }, {
-    command = [[match TrailingWhitespace /\s\+$/]]
-  })
+vim.api.nvim_create_autocmd({ "BufWinEnter", "InsertLeave" }, {
+  callback = function()
+    if vim.o.buftype == "" then
+      vim.cmd [[match TrailingWhitespace /\s\+$/]]
+    end
+  end
+})
 
-  vim.api.nvim_create_autocmd("InsertEnter", {
-    command = [[match none]],
-  })
-end
+vim.api.nvim_create_autocmd("InsertEnter", {
+  command = [[match none]],
+})
