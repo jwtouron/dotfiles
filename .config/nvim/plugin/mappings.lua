@@ -8,22 +8,22 @@ vim.keymap.set("i",
 vim.keymap.set("n", "gp", "`[v`]", { silent = true })
 
 -- Easy repeat editing
-vim.keymap.set("n", "cg*", "*Ncgn", { desc = "Change word under cursor, '.' to continue." })
-vim.keymap.set("x", "c", function()
-  if vim.fn.mode() == 'v' then
-    vim.cmd 'norm! y'
-    vim.fn.setreg("/", "\\V" .. vim.fn.escape(vim.fn.getreg('"'), "\\"))
-    vim.fn.feedkeys("cgn", "n")
-  else
-    vim.fn.feedkeys("c", "n")
-  end
-end, { desc = "Change visual selection, '.' to continue." })
+-- vim.keymap.set("n", "cg*", "*Ncgn", { desc = "Change word under cursor, '.' to continue." })
+-- vim.keymap.set("x", "c", function()
+--   if vim.fn.mode() == 'v' then
+--     vim.cmd 'norm! y'
+--     vim.fn.setreg("/", "\\V" .. vim.fn.escape(vim.fn.getreg('"'), "\\"))
+--     vim.fn.feedkeys("cgn", "n")
+--   else
+--     vim.fn.feedkeys("c", "n")
+--   end
+-- end, { desc = "Change visual selection, '.' to continue." })
 
 -- Copy lines and comment out
 
 local ycc_count = 1
 
-_G._ycc_operator_func = function()
+local ycc_operatorfunc = function()
   local count = ycc_count
   vim.cmd("normal! " .. count .. "yy")
   vim.cmd("normal! P")
@@ -34,7 +34,7 @@ end
 
 vim.keymap.set("n", "ycc", function()
   ycc_count = vim.v.count1
-  vim.o.operatorfunc = "v:lua._ycc_operator_func"
+  vim.o.operatorfunc = ycc_operatorfunc
   vim.fn['repeat#set']("ycc", ycc_count)
   vim.cmd "normal! g@l"
 end, { desc = "Duplicate and comment out line." })
@@ -73,8 +73,20 @@ vim.keymap.set("c", "/", function()
   end
 end, { expr = true })
 
-vim.keymap.set("n", "ZR", function()
-  local count = vim.v.count
-  vim.cmd.write()
-  vim.cmd.normal { bang = true, args = { (count > 0 and count or "") .. "ZR" } }
-end, { desc = "Write and restart Neovim" })
+vim.keymap.set("x", "Q", function()
+  -- Leave Visual mode so '< and '> refer to the current selection.
+  vim.cmd.normal({ vim.keycode("<Esc>"), bang = true })
+  vim.cmd("'<,'>g/" .. vim.fn.getreg() .. "/normal! nQ")
+  vim.opt_local.follow = true
+end)
+
+-- https://www.kevinli.co/posts/2017-01-19-multiple-cursors-in-500-bytes-of-vimscript/
+vim.cmd [[
+let g:mc = "y/\\V\<C-r>=escape(@\", '/')\<CR>\<CR>"
+
+nnoremap cn *``cgn
+nnoremap cN *``cgN
+
+vnoremap <expr> cn g:mc . "``cgn"
+vnoremap <expr> cN g:mc . "``cgN"
+]]

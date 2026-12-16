@@ -40,8 +40,13 @@ local autocmds = {
   {
     filetype = "netrw",
     callback = function()
-      vim.keymap.set('n', 'g?', "<cmd>help netrw-browse-maps<cr>", { buffer = 0 })
+      vim.keymap.set('n', 'g?', "<cmd>help netrw-browse-maps<cr>", { buf = 0 })
     end
+  },
+
+  {
+    filetype = "odin",
+    command = "setlocal noexpandtab"
   },
 
   {

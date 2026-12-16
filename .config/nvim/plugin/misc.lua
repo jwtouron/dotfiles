@@ -29,34 +29,42 @@ vim.pack.add(
 
 vim.pack.add(
   {
-    "http://github.com/jeetsukumaran/vim-indentwise",
+    -- "http://github.com/jeetsukumaran/vim-indentwise",
     "http://github.com/michaeljsmith/vim-indent-object",
   }, { confirm = false }
 )
 
-vim.keymap.set({ "n", "x", "o" }, "<c-h>", "<Plug>(IndentWisePreviousLesserIndent)")
-vim.keymap.set({ "n", "x", "o" }, "<c-j>", "<Plug>(IndentWiseNextEqualIndent)")
-vim.keymap.set({ "n", "x", "o" }, "<c-k>", "<Plug>(IndentWisePreviousEqualIndent)")
-vim.keymap.set({ "n", "x", "o" }, "<c-l>", "<Plug>(IndentWiseNextGreaterIndent)")
+-- vim.keymap.set({ "n", "x", "o" }, "<c-h>", "<Plug>(IndentWisePreviousLesserIndent)")
+-- vim.keymap.set({ "n", "x", "o" }, "<c-j>", "<Plug>(IndentWiseNextEqualIndent)")
+-- vim.keymap.set({ "n", "x", "o" }, "<c-k>", "<Plug>(IndentWisePreviousEqualIndent)")
+-- vim.keymap.set({ "n", "x", "o" }, "<c-l>", "<Plug>(IndentWiseNextGreaterIndent)")
 
-vim.api.nvim_create_autocmd("ColorScheme", {
-  callback = function()
-    vim.api.nvim_set_hl(0, "TrailingWhitespace", {
-      sp = "#FA8072",
-      undercurl = true,
-      nocombine = true,
-    })
-  end,
-})
-
-vim.api.nvim_create_autocmd({ "BufWinEnter", "InsertLeave" }, {
-  callback = function()
-    if vim.o.buftype == "" then
-      vim.cmd [[match TrailingWhitespace /\s\+$/]]
+if false then
+if vim.fn.executable('fzf') == 1 then
+  vim.ui.select = function(items, opts, on_choice)
+    local formatted_items = items
+    if opts.format_item then
+      formatted_items = {}
+      for _, item in ipairs(items) do
+        table.insert(formatted_items, opts.format_item(item))
+      end
     end
+    vim.cmd "tabnew"
+    local buf = vim.api.nvim_get_current_buf()
+    local prompt = vim.fn.shellescape(opts.prompt or "Select one of:")
+    local fzf_opts = ("--ansi --style=full --reverse --prompt %s"):format(prompt)
+    if opts.kind == "oldfiles" then
+      fzf_opts = fzf_opts .. " --exact"
+    end
+    local stdin = vim.fn.join(formatted_items, "\n")
+    local cmd = ("cat <<'EOF' | fzf %s\n%s\nEOF"):format(fzf_opts, stdin)
+    vim.fn.jobstart(cmd, {
+      term = true,
+      on_exit = function()
+        pcall(vim.api.nvim_buf_delete, buf, { force = true })
+      end
+    })
+    vim.cmd "set buftype=terminal | startinsert"
   end
-})
-
-vim.api.nvim_create_autocmd("InsertEnter", {
-  command = [[match none]],
-})
+end
+end

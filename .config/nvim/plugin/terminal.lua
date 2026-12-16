@@ -1,5 +1,7 @@
+local async = vim.async
+
 local function goto_file_line_col()
-local line = vim.fn.getline('.')
+  local line = vim.fn.getline('.')
 
   -- if that fails, try custom formats
   local patterns = {
@@ -95,7 +97,7 @@ function Terminal:open()
         self:win_close()
       end
     end,
-    buffer = self.buf,
+    buf = self.buf,
   })
 
   vim.api.nvim_create_autocmd("VimResized", {
@@ -104,7 +106,7 @@ function Terminal:open()
         vim.api.nvim_win_set_config(self.win, win_config())
       end
     end,
-    buffer = self.buf,
+    buf = self.buf,
   })
 
   vim.keymap.set("n", "<cr>", goto_file_line_col, { buf = self.buf })
@@ -167,7 +169,12 @@ local agent_specs = {
 
 local session_agent = nil
 
-local function select_agent()
+local function select_agent(on_select)
+  if session_agent then
+    on_select(session_agent)
+    return
+  end
+
   local available_agents = {}
   for _, spec in ipairs(agent_specs) do
     if vim.fn.executable(spec.command) == 1 then
@@ -181,29 +188,24 @@ local function select_agent()
   end
 
   if #available_agents == 1 then
-    session_agent = agent_specs[1]
+    session_agent = available_agents[1]
+    on_select(session_agent)
     return
   end
 
   vim.ui.select(
-    vim.fn.map(available_agents, "v:val.name"),
-    { prompt = "Agent: ", },
-    function(name, idx)
-      if not name or name == "" then
+    available_agents,
+    { prompt = "Agent: ", format_item = function(spec) return spec.name end, },
+    function(spec)
+      if not spec then
         vim.notify("No agent selected", vim.log.levels.INFO)
         return
       end
 
-      session_agent = agent_specs[idx]
+      session_agent = spec
+      on_select(spec)
     end
   )
-end
-
-local function get_agent_spec()
-  if session_agent then return session_agent end
-
-  select_agent()
-  return session_agent
 end
 
 local Agent = setmetatable({}, { __index = Terminal })
@@ -211,42 +213,34 @@ Agent.__index = Agent
 
 function Agent.new(spec)
   local t = Terminal.new(spec.command, spec.args)
-  t.ready = false
-  t.starting = false
-  t.pending = {}
   t.agent_spec = spec
   return setmetatable(t, Agent)
 end
 
 function Agent:open()
-  local i = 0
+  Terminal.open(self)
 
-  local wait_for_prompt
-  wait_for_prompt = function()
-    if not (self:is_running()
-      and self.buf
-      and vim.api.nvim_buf_is_valid(self.buf))
-    then
+  if self.readiness then
+    if not self.readiness:completed() or self.readiness:wait() then
       return
     end
+  end
 
-    local lines = vim.api.nvim_buf_get_lines(self.buf, 0, -1, true)
-    if string.find(vim.fn.join(lines, "\n"), self.agent_spec.ready_regex) then  -- NOTE: This code may break on more complicated regexes.
-      self.ready = true
-      self.starting = false
-      self:send(self.pending)
-      self.pending = {}
-    elseif i < 100 then
-      i = i + 1
-      vim.defer_fn(wait_for_prompt, 50)
+  self.readiness = async.run(function()
+    local deadline = vim.uv.hrtime() + 5e9
+    while self:is_running() and self.buf and vim.api.nvim_buf_is_valid(self.buf) do
+      local lines = vim.api.nvim_buf_get_lines(self.buf, 0, -1, true)
+      if string.find(table.concat(lines, "\n"), self.agent_spec.ready_regex) then
+        return true
+      end
+      if vim.uv.hrtime() >= deadline then
+        vim.notify("Timed out waiting for " .. self.agent_spec.name .. " prompt", vim.log.levels.WARN)
+        break
+      end
+      async.sleep(50)
     end
-  end
-
-  Terminal.open(self)
-  if not self.ready and not self.starting then
-    self.starting = true
-    wait_for_prompt()
-  end
+    return false
+  end):raise_on_error()
 end
 
 function Agent:send_file_lines(file, line1, line2)
@@ -270,37 +264,45 @@ end
 
 function Agent:send(lines)
   if type(lines) == 'string' then lines = { lines } end
-  if self.ready then
-    if #lines > 0 then
-      vim.fn.chansend(self.job_id, vim.fn.join(lines, "\n") .. "\n")
+  local previous = self.send_task
+  local readiness = self.readiness
+  self.send_task = async.run(function()
+    if previous then async.await(previous) end
+    if async.await(readiness) and self:is_running()
+      and self.buf and vim.api.nvim_buf_is_valid(self.buf) and #lines > 0
+    then
+      vim.fn.chansend(self.job_id, table.concat(lines, "\n") .. "\n")
     end
-  else
-    self.pending = vim.fn.extendnew(self.pending, lines)
-  end
+  end):raise_on_error()
 end
 
-local function open_agent()
-  if not is_running(terminals.agent) then
-    local agent_spec = get_agent_spec()
-    if not agent_spec then return end
-    terminals.agent = Agent.new(agent_spec)
+local function open_agent(on_open)
+  local function open(spec)
+    if not is_running(terminals.agent) then
+      terminals.agent = Agent.new(spec)
+    end
+    terminals.agent:open()
+    if on_open then on_open(terminals.agent) end
   end
-  terminals.agent:open()
+
+  if is_running(terminals.agent) then
+    open()
+  else
+    select_agent(open)
+  end
 end
 
 vim.keymap.set("n", "gaa", open_agent)
 
 vim.keymap.set("n", "gaf", function()
   local file = vim.fn.expand("%")
-  open_agent()
-  terminals.agent:send_file_lines(file)
+  open_agent(function(agent) agent:send_file_lines(file) end)
 end)
 
 vim.keymap.set("n", "gal", function()
   local file = vim.fn.expand("%")
   local line = vim.fn.line(".")
-  open_agent()
-  terminals.agent:send_file_lines(file, line)
+  open_agent(function(agent) agent:send_file_lines(file, line) end)
 end)
 
 vim.keymap.set("x", "gal", function()
@@ -309,6 +311,5 @@ vim.keymap.set("x", "gal", function()
   local pos2 = vim.fn.getpos('v')
   local line1 = pos1[2]
   local line2 = pos2[2]
-  open_agent()
-  terminals.agent:send_file_lines(file, line1, line2)
+  open_agent(function(agent) agent:send_file_lines(file, line1, line2) end)
 end)

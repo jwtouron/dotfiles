@@ -4,10 +4,29 @@ vim.api.nvim_create_autocmd("ColorScheme", {
   group = augroup,
   callback = function()
     vim.schedule(function()
+      vim.api.nvim_set_hl(0, "TrailingWhitespace", {
+        sp = "#FA8072",
+        undercurl = true,
+        nocombine = true,
+      })
       vim.cmd "highlight CursorLine gui=underline guibg=NONE"
       vim.cmd "highlight MatchParen gui=underline guibg=NONE"
     end)
   end,
+})
+
+vim.api.nvim_create_autocmd({ "BufWinEnter", "InsertLeave" }, {
+  group = augroup,
+  callback = function()
+    if vim.o.buftype == "" then
+      vim.cmd [[match TrailingWhitespace /\s\+$/]]
+    end
+  end
+})
+
+vim.api.nvim_create_autocmd({ "InsertEnter", "TermEnter" }, {
+  group = augroup,
+  command = [[match none]],
 })
 
 local by_path = {}

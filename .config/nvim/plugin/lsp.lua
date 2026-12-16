@@ -25,11 +25,12 @@ vim.api.nvim_create_autocmd('LspAttach', {
     setup()
 
     vim.opt_local.complete = "o"
+    vim.opt_local.switchbuf = "newtab"
 
     local client = assert(vim.lsp.get_client_by_id(args.data.client_id))
 
-    vim.keymap.set("n", "gd", vim.lsp.buf.definition, { buffer = true, desc = "LSP Goto definition" })
-    vim.keymap.set("n", "gD", vim.lsp.buf.declaration, { buffer = true, desc = "LSP Goto declaration" })
-    vim.keymap.set("n", "grh", function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled()) end , { buffer = true, desc = "LSP Toggle Inlay Hints" })
+    vim.keymap.set("n", "gd", vim.lsp.buf.definition, { buf = 0, desc = "LSP Goto definition" })
+    vim.keymap.set("n", "gD", vim.lsp.buf.declaration, { buf = 0, desc = "LSP Goto declaration" })
+    vim.keymap.set("n", "grh", function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled()) end , { buf = 0, desc = "LSP Toggle Inlay Hints" })
   end,
 })

@@ -4,6 +4,7 @@ vim.opt.confirm = true
 vim.opt.cursorline = true
 vim.opt.cursorlineopt = 'number'
 vim.opt.expandtab = true
+vim.opt.guicursor:append "a:blinkon0"  -- stop cursor blinking
 vim.opt.helpheight = 0
 vim.opt.ignorecase = true
 vim.opt.jumpoptions = { 'stack', 'clean', }
@@ -15,6 +16,7 @@ vim.opt.pumblend = 15
 vim.opt.pumborder = 'rounded'
 vim.opt.relativenumber = true
 vim.opt.scrolloff = 4
+vim.opt.scrolloffpad = 1
 vim.opt.shiftround = true
 vim.opt.shiftwidth = 0  -- Use value of 'tabstop'
 vim.opt.shortmess:append 'I'

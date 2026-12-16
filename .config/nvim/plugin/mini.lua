@@ -8,6 +8,7 @@ vim.pack.add(
   {
     mini("bufremove"),
     mini("hipatterns"),
+    mini("pick"),
   }, { confirm = false }
 )
 
@@ -49,3 +50,7 @@ hipatterns.setup {
     hex_color = hipatterns.gen_highlighter.hex_color(),
   },
 }
+
+local pick = require("mini.pick")
+pick.setup()
+vim.ui.select = pick.ui_select

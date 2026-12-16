@@ -104,7 +104,7 @@ end
 local default_dirs = {}
 
 local seen = {}
-for _, path in ipairs(vim.opt.path:get()) do
+for _, path in ipairs(vim.split(vim.o.path, ",", { plain = true, trimempty = false })) do
   if path == "." then
     -- skip
   elseif path == "" then
