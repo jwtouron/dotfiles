@@ -29,14 +29,14 @@ vim.pack.add(
 
 vim.pack.add(
   {
-    -- "http://github.com/jeetsukumaran/vim-indentwise",
+    "http://github.com/jeetsukumaran/vim-indentwise",
     "http://github.com/michaeljsmith/vim-indent-object",
   }, { confirm = false }
 )
 
--- vim.keymap.set({ "n", "x", "o" }, "<c-h>", "<Plug>(IndentWisePreviousLesserIndent)")
--- vim.keymap.set({ "n", "x", "o" }, "<c-j>", "<Plug>(IndentWiseNextEqualIndent)")
--- vim.keymap.set({ "n", "x", "o" }, "<c-k>", "<Plug>(IndentWisePreviousEqualIndent)")
+vim.keymap.set({ "n", "x", "o" }, "<c-h>", "<Plug>(IndentWisePreviousLesserIndent)")
+vim.keymap.set({ "n", "x", "o" }, "<c-j>", "<Plug>(IndentWiseNextEqualIndent)")
+vim.keymap.set({ "n", "x", "o" }, "<c-k>", "<Plug>(IndentWisePreviousEqualIndent)")
 -- vim.keymap.set({ "n", "x", "o" }, "<c-l>", "<Plug>(IndentWiseNextGreaterIndent)")
 
 if false then

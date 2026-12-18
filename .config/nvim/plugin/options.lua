@@ -16,7 +16,7 @@ vim.opt.pumblend = 15
 vim.opt.pumborder = 'rounded'
 vim.opt.relativenumber = true
 vim.opt.scrolloff = 4
-vim.opt.scrolloffpad = 1
+-- vim.opt.scrolloffpad = 1
 vim.opt.shiftround = true
 vim.opt.shiftwidth = 0  -- Use value of 'tabstop'
 vim.opt.shortmess:append 'I'

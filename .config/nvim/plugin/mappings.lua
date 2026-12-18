@@ -73,13 +73,6 @@ vim.keymap.set("c", "/", function()
   end
 end, { expr = true })
 
-vim.keymap.set("x", "Q", function()
-  -- Leave Visual mode so '< and '> refer to the current selection.
-  vim.cmd.normal({ vim.keycode("<Esc>"), bang = true })
-  vim.cmd("'<,'>g/" .. vim.fn.getreg() .. "/normal! nQ")
-  vim.opt_local.follow = true
-end)
-
 -- https://www.kevinli.co/posts/2017-01-19-multiple-cursors-in-500-bytes-of-vimscript/
 vim.cmd [[
 let g:mc = "y/\\V\<C-r>=escape(@\", '/')\<CR>\<CR>"
