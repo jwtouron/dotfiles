@@ -37,7 +37,14 @@ vim.pack.add(
 vim.keymap.set({ "n", "x", "o" }, "<c-h>", "<Plug>(IndentWisePreviousLesserIndent)")
 vim.keymap.set({ "n", "x", "o" }, "<c-j>", "<Plug>(IndentWiseNextEqualIndent)")
 vim.keymap.set({ "n", "x", "o" }, "<c-k>", "<Plug>(IndentWisePreviousEqualIndent)")
--- vim.keymap.set({ "n", "x", "o" }, "<c-l>", "<Plug>(IndentWiseNextGreaterIndent)")
+vim.keymap.set({ "n", "x", "o" }, "<c-l>", function()
+  local ns = vim.api.nvim_create_namespace('nvim.multicursor')
+  if #vim.api.nvim_buf_get_extmarks(0, ns, 0, -1) > 0 then
+    vim.api.nvim_buf_clear_namespace(0, ns, 0, -1)
+  else
+    vim.api.nvim_feedkeys(vim.keycode("<Plug>(IndentWiseNextGreaterIndent)"), "m", false)
+  end
+end)
 
 if false then
 if vim.fn.executable('fzf') == 1 then
